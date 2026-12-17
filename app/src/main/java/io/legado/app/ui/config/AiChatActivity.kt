@@ -20,6 +20,15 @@ import io.legado.app.ui.book.info.BookInfoActivity
 import io.legado.app.ui.book.info.EXTRA_BOOK_INFO_SEARCH_RESULT
 import io.legado.app.ui.book.search.SearchScopeDialog
 import io.legado.app.constant.BookSourceType
+import io.legado.app.ui.design.components.NgButtonVariant
+import io.legado.app.ui.design.components.compose.NG_ACTION_DIALOG_MARGIN_DP
+import io.legado.app.ui.design.components.compose.NgActionDialogWindow
+import io.legado.app.ui.design.components.compose.NgActionListDialog
+import io.legado.app.ui.design.components.compose.NgActionListRow
+import io.legado.app.ui.design.components.compose.NgCheckbox
+import io.legado.app.ui.design.components.compose.NgConfirmationDialog
+import io.legado.app.ui.design.components.compose.NgContentTypography
+import io.legado.app.ui.design.components.compose.rememberNgMenuOpened
 import io.legado.app.web.mcp.McpPreciseBookSearch
 
 import android.content.Context
@@ -117,7 +126,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddComment
@@ -129,21 +137,14 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Psychology
-import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Image as ImageIcon
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -236,7 +237,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.doOnLayout
@@ -326,10 +326,9 @@ import io.legado.app.ui.widget.dialog.applyNgWindow
 import io.legado.app.ui.widget.dialog.PhotoDialog
 import io.legado.app.ui.design.components.compose.NgBottomDrawerSurface
 import io.legado.app.ui.design.components.compose.NgCircularSelectionIndicator
-import io.legado.app.ui.design.components.compose.NgDialog
-import io.legado.app.ui.design.components.compose.NgDialogTextActionButton
+import io.legado.app.ui.design.components.compose.NgDialogBody
+import io.legado.app.ui.design.components.compose.NgDialogPanel
 import io.legado.app.ui.design.components.compose.NgDotsLoadingIndicator
-import io.legado.app.ui.design.components.NgDialogVariant
 import io.legado.app.ui.design.components.compose.NgDrawerBackdropSource
 import io.legado.app.ui.design.components.compose.NgDrawerContentCardStyle
 import io.legado.app.ui.design.components.compose.NgDrawerGlassAlertDialog
@@ -344,7 +343,8 @@ import io.legado.app.ui.design.components.compose.NgLiquidGlassBackdrop
 import io.legado.app.ui.design.components.compose.NgLiquidGlassBackdropProvider
 import io.legado.app.ui.design.components.compose.NgLongDrawerHeader
 import io.legado.app.ui.design.components.compose.NgMaterialRole
-import io.legado.app.ui.design.components.compose.NgPaneDialog
+import io.legado.app.ui.design.components.compose.NgMessageContent
+import io.legado.app.ui.design.components.compose.NgPanelAction
 import io.legado.app.ui.design.components.compose.NgPopupToggleState
 import io.legado.app.ui.design.components.compose.NgSideDrawerSurface
 import io.legado.app.ui.design.components.compose.NgVisualSurface
@@ -2123,26 +2123,16 @@ private fun AiChatRoute(onBack: () -> Unit, onOpenWebSettings: () -> Unit) {
     }
     if (pendingDeleteHistoryIds.isNotEmpty()) {
         val deleteCount = pendingDeleteHistoryIds.size
-        AlertDialog(
-            onDismissRequest = { pendingDeleteHistoryIds = emptyList() },
-            title = { Text("删除聊天记录") },
-            text = { Text("确定删除 $deleteCount 条聊天记录？删除后不可恢复。") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val ids = pendingDeleteHistoryIds
-                        pendingDeleteHistoryIds = emptyList()
-                        deleteSessions(ids)
-                    }
-                ) {
-                    Text("删除")
-                }
+        NgConfirmationDialog(
+            title = stringResource(R.string.ng_delete_chat_history),
+            message = stringResource(R.string.ng_delete_chat_count, deleteCount),
+            confirmText = stringResource(R.string.delete),
+            onDismiss = { pendingDeleteHistoryIds = emptyList() },
+            onConfirm = {
+                val ids = pendingDeleteHistoryIds
+                pendingDeleteHistoryIds = emptyList()
+                deleteSessions(ids)
             },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteHistoryIds = emptyList() }) {
-                    Text("取消")
-                }
-            }
         )
     }
     val imageAttachmentActions = if (imageAttachmentsAvailable) {
@@ -2410,6 +2400,7 @@ private fun AiChatRoute(onBack: () -> Unit, onOpenWebSettings: () -> Unit) {
                                         .padding(horizontal = 16.dp, vertical = 4.dp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Normal,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -2745,13 +2736,29 @@ private fun AiChatRoute(onBack: () -> Unit, onOpenWebSettings: () -> Unit) {
         val requestedCapabilities = attachment.skillRuntime.mcpCapabilities.mapNotNull { id ->
             McpInternalToolCatalog.capability(id)
         }
-        AlertDialog(
-            onDismissRequest = {
-                pendingSkillCapabilityAuthorization = null
-                inputAttachments.removeAll { it.id == attachment.id }
-            },
-            title = { Text("授权技能能力") },
-            text = {
+        val decline: () -> Unit = {
+            pendingSkillCapabilityAuthorization = null
+            inputAttachments.removeAll { it.id == attachment.id }
+        }
+        NgActionDialogWindow(onDismiss = decline) {
+            NgDialogPanel(
+                title = "授权技能能力",
+                actions = listOf(
+                    NgPanelAction("取消", decline),
+                    NgPanelAction(
+                        "授权并加载",
+                        {
+                            AiSkillCapabilityGrantStore.grant(
+                                attachment.skillRuntimeRevision,
+                                attachment.skillRuntime.mcpCapabilities
+                            )
+                            pendingSkillCapabilityAuthorization = null
+                            activateSkillAttachment(attachment)
+                        },
+                        variant = NgButtonVariant.PRIMARY,
+                    ),
+                ),
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("“${attachment.title}”申请以下 MCP 能力。授权只绑定当前 Skill 内容版本；编辑后需要重新授权。")
                     requestedCapabilities.forEach { capability ->
@@ -2761,30 +2768,8 @@ private fun AiChatRoute(onBack: () -> Unit, onOpenWebSettings: () -> Unit) {
                         )
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        AiSkillCapabilityGrantStore.grant(
-                            attachment.skillRuntimeRevision,
-                            attachment.skillRuntime.mcpCapabilities
-                        )
-                        pendingSkillCapabilityAuthorization = null
-                        activateSkillAttachment(attachment)
-                    }
-                ) {
-                    Text("授权并加载")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    pendingSkillCapabilityAuthorization = null
-                    inputAttachments.removeAll { it.id == attachment.id }
-                }) {
-                    Text("取消")
-                }
             }
-        )
+        }
     }
     imagePreview?.let { (file, generated) ->
         AiImagePreview(
@@ -2796,29 +2781,18 @@ private fun AiChatRoute(onBack: () -> Unit, onOpenWebSettings: () -> Unit) {
         )
     }
     if (showCodexImageSettings) {
-        NgPaneDialog(onDismissRequest = { showCodexImageSettings = false }) {
-            NgDialog(
+        NgActionDialogWindow(onDismiss = { showCodexImageSettings = false }) {
+            NgMessageContent(
                 title = null,
-                variant = NgDialogVariant.CLASSIC_CONFIRMATION,
-                actions = {
-                    NgDialogTextActionButton(
-                        text = stringResource(R.string.cancel),
-                        onClick = { showCodexImageSettings = false },
-                    )
-                    NgDialogTextActionButton(
-                        text = stringResource(R.string.setting),
-                        onClick = {
-                            showCodexImageSettings = false
-                            openAssistantSettings(AiConfigFragment.PAGE_PROVIDERS)
-                        },
-                    )
+                message = stringResource(R.string.ai_image_codex_required),
+                confirmText = stringResource(R.string.setting),
+                onConfirm = {
+                    showCodexImageSettings = false
+                    openAssistantSettings(AiConfigFragment.PAGE_PROVIDERS)
                 },
-            ) {
-                Text(
-                    text = stringResource(R.string.ai_image_codex_required),
-                    color = Color(NgTheme.colors.onSurfaceVariant),
-                )
-            }
+                cancelText = stringResource(R.string.cancel),
+                onCancel = { showCodexImageSettings = false },
+            )
         }
     }
     if (showInternalMcpSheet && (activeAgentMode.allowsManualMcpCapabilities || bookSearchMode)) {
@@ -2876,19 +2850,19 @@ private fun AiChatRoute(onBack: () -> Unit, onOpenWebSettings: () -> Unit) {
     }
     generationBlock?.let { (providerId, issue) ->
         val needsStreaming = issue == AiModelGenerationIssue.STREAMING_REQUIRED
-        NgPaneDialog(onDismissRequest = { generationBlock = null }) {
-            NgDialog(
+        NgActionDialogWindow(onDismiss = { generationBlock = null }) {
+            NgDialogPanel(
                 title = null,
-                variant = NgDialogVariant.CLASSIC_CONFIRMATION,
-                actions = {
-                    NgDialogTextActionButton(
-                        text = stringResource(if (needsStreaming) R.string.cancel else R.string.close),
-                        onClick = { generationBlock = null },
-                    )
+                actions = buildList {
+                    add(NgPanelAction(
+                        stringResource(if (needsStreaming) R.string.cancel else R.string.close),
+                        { generationBlock = null },
+                        variant = if (needsStreaming) NgButtonVariant.OUTLINE else NgButtonVariant.PRIMARY,
+                    ))
                     if (needsStreaming) {
-                        NgDialogTextActionButton(
-                            text = stringResource(R.string.ai_enable_streaming_response),
-                            onClick = {
+                        add(NgPanelAction(
+                            stringResource(R.string.ai_enable_streaming_response),
+                            {
                                 synchronized(AiProviderStore) {
                                     val selection = AiAssistantConfigUi.selectedModel()
                                     if (selection != null && selection.provider.id == providerId &&
@@ -2901,16 +2875,16 @@ private fun AiChatRoute(onBack: () -> Unit, onOpenWebSettings: () -> Unit) {
                                 }
                                 generationBlock = null
                             },
-                        )
+                            variant = NgButtonVariant.PRIMARY,
+                        ))
                     }
                 },
             ) {
-                Text(
-                    text = stringResource(
+                NgDialogBody(
+                    stringResource(
                         if (needsStreaming) R.string.ai_assistant_streaming_required
                         else R.string.ai_model_interface_unsupported,
                     ),
-                    color = Color(NgTheme.colors.onSurfaceVariant),
                 )
             }
         }
@@ -2965,7 +2939,7 @@ private fun AiChatToolApprovalDialog(activity: AiChatActivity?, pending: AiChatT
         dialog.setContentView(composeView)
         dialog.setOnCancelListener { resolve(false) }
         dialog.show()
-        dialog.applyNgWindow(height = (activity.resources.displayMetrics.heightPixels * 0.62f).toInt())
+        dialog.applyNgWindow(marginDp = NG_ACTION_DIALOG_MARGIN_DP)
         onDispose {
             dialog.setOnCancelListener(null)
             dialog.dismiss()
@@ -3068,7 +3042,7 @@ private fun AiTokenActivityCard(tokenActivityPerDay: Map<LocalDate, Long>) {
                     text = "Token 活动",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 TokenActivityMode.entries.forEach { item ->
@@ -3443,17 +3417,7 @@ private fun GlobalMessageSearchPage(
         if (keyword != null && results != null) {
             if (results.isEmpty()) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                        contentColor = colorResource(R.color.ng_on_surface),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.ai_chat_find_empty),
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
+                    AiChatSearchStatus(R.string.ai_chat_find_empty)
                 }
             } else {
                 LazyColumn(
@@ -3503,7 +3467,7 @@ private fun GlobalSearchResultRow(
                 Text(
                     text = result.sessionTitle.ifBlank { "新聊天" },
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = NgContentTypography.nameWeight,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -3517,6 +3481,7 @@ private fun GlobalSearchResultRow(
                 Text(
                     text = "$role · $time",
                     style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -3933,7 +3898,7 @@ private fun DrawerHistoryGroupHeader(
                 text = group.title,
                 modifier = Modifier.weight(1f),
                 color = primaryContentColor,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -4017,7 +3982,7 @@ private fun DrawerFavoriteContent(
                             Text(
                                 text = item.title,
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = NgContentTypography.nameWeight,
                                 color = if (useStandardChatDrawerStyle) drawerPrimaryContentColor()
                                     else drawerAccentContentColor(),
                                 maxLines = 1,
@@ -4051,7 +4016,7 @@ private fun DrawerSectionTitle(
     Text(
         text = text,
         color = if (standardStyle) drawerSecondaryContentColor() else drawerAccentContentColor(),
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         style = MaterialTheme.typography.bodySmall,
         modifier = modifier.padding(horizontal = if (standardStyle) 11.dp else 6.dp, vertical = 3.dp),
     )
@@ -4184,18 +4149,19 @@ private fun DrawerMoreMenu(
             modifier = Modifier.size(32.dp)
         ) {
             Icon(
-                imageVector = if (standardStyle) Icons.Rounded.MoreVert else Icons.Rounded.MoreHoriz,
+                painter = painterResource(if (standardStyle) R.drawable.ic_more_vert else R.drawable.ic_more_horiz),
                 contentDescription = "更多",
                 modifier = Modifier.size(20.dp),
                 tint = contentColor
             )
         }
+        if (!rememberNgMenuOpened(expanded)) return@Box
         NgFunctionMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             actions = listOf(
                 NgFunctionMenuAction(
-                    icon = Icons.Rounded.PushPin,
+                    iconRes = R.drawable.ic_menu_tabler_arrow_bar_to_up,
                     text = "置顶",
                     onClick = {
                         expanded = false
@@ -4203,7 +4169,7 @@ private fun DrawerMoreMenu(
                     }
                 ),
                 NgFunctionMenuAction(
-                    icon = Icons.Rounded.Delete,
+                    iconRes = R.drawable.ic_book_info_delete,
                     text = "删除",
                     danger = true,
                     dividerBefore = true,
@@ -4231,18 +4197,19 @@ private fun DrawerGroupMoreMenu(
             modifier = Modifier.size(if (standardStyle) 36.dp else 30.dp)
         ) {
             Icon(
-                imageVector = if (standardStyle) Icons.Rounded.MoreVert else Icons.Rounded.MoreHoriz,
+                painter = painterResource(if (standardStyle) R.drawable.ic_more_vert else R.drawable.ic_more_horiz),
                 contentDescription = "分组操作",
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp),
                 tint = contentColor
             )
         }
+        if (!rememberNgMenuOpened(expanded)) return@Box
         NgFunctionMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             actions = listOf(
                 NgFunctionMenuAction(
-                    icon = Icons.Rounded.PushPin,
+                    iconRes = R.drawable.ic_menu_tabler_arrow_bar_to_up,
                     text = "置顶分组",
                     onClick = {
                         expanded = false
@@ -4250,7 +4217,7 @@ private fun DrawerGroupMoreMenu(
                     }
                 ),
                 NgFunctionMenuAction(
-                    icon = Icons.Rounded.Delete,
+                    iconRes = R.drawable.ic_menu_tabler_folder_x,
                     text = "清空分组",
                     danger = true,
                     dividerBefore = true,
@@ -4757,7 +4724,8 @@ private fun RikkaMessageItem(
                     Text(
                         text = message.meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Normal
                     )
                 }
             }
@@ -4880,7 +4848,8 @@ private fun ContextCompactionEventItem(
                     formatContextTokenValue(record.afterTokens),
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelMedium
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Normal
             )
         }
     }
@@ -4920,7 +4889,7 @@ private fun ChatInteractionBlock(
                 Text(
                     text = interaction.title,
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
             }
             if (interaction.description.isNotBlank()) {
@@ -5170,7 +5139,7 @@ private fun InteractionMultiTagStance(
                 Text(
                     text = item.label,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = item.description,
@@ -5264,7 +5233,7 @@ private fun ResolvedInteractionContent(
                 Text(
                     text = item.itemLabel,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
                 if (item.description.isNotBlank()) {
                     Text(
@@ -5389,7 +5358,7 @@ private fun InteractionOptionRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (multiple) {
-            Checkbox(checked = selected, onCheckedChange = { onClick() })
+            NgCheckbox(checked = selected, onCheckedChange = { onClick() })
         } else {
             RadioButton(selected = selected, onClick = onClick)
         }
@@ -7158,7 +7127,8 @@ private fun WebSources(activity: AiWebActivity, usageProviderId: String?) {
                 activity.providerLabel
             }
             providerLabel?.let { label ->
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label, style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             activity.sources.forEach { source ->
                 val url = source.url.webUrl() ?: return@forEach
@@ -7343,8 +7313,8 @@ private fun MessageActions(
             }
         }
         Box {
-            MessageActionButton(onClick = { showActionsMenu = true }) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = "More")
+            MessageActionButton(onClick = { showActionsMenu = true }, iconSize = 20.dp) {
+                Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
             }
             if (showActionsMenu) {
                 ChatMessageActionsMenu(
@@ -7383,35 +7353,35 @@ private fun ChatMessageActionsMenu(
         actions = listOfNotNull(
             onCopy?.let {
                 NgFunctionMenuAction(
-                    icon = Icons.Rounded.ContentCopy,
+                    iconRes = R.drawable.ic_menu_tabler_copy,
                     text = "复制",
                     onClick = dismissThen(it)
                 )
             },
             onRegenerate?.let {
                 NgFunctionMenuAction(
-                    icon = Icons.Rounded.Refresh,
+                    iconRes = R.drawable.ic_menu_tabler_refresh,
                     text = "重新生成",
                     onClick = dismissThen(it)
                 )
             },
             NgFunctionMenuAction(
-                icon = Icons.Rounded.Share,
+                iconRes = R.drawable.ic_menu_tabler_file_export,
                 text = "导出",
                 onClick = dismissThen(onExport)
             ),
             NgFunctionMenuAction(
-                icon = Icons.AutoMirrored.Rounded.CallSplit,
+                iconRes = R.drawable.ic_menu_tabler_git_fork,
                 text = "分支",
                 onClick = dismissThen(onFork)
             ),
             NgFunctionMenuAction(
-                icon = if (message.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                iconRes = if (message.favorite) R.drawable.ic_menu_tabler_heart_filled else R.drawable.ic_menu_tabler_heart,
                 text = if (message.favorite) "取消" else "收藏",
                 onClick = dismissThen(onToggleFavorite)
             ),
             NgFunctionMenuAction(
-                icon = Icons.Rounded.Delete,
+                iconRes = R.drawable.ic_book_info_delete,
                 text = "删除",
                 danger = true,
                 dividerBefore = true,
@@ -7427,56 +7397,27 @@ private fun MessageConfirmDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    val title = when (action) {
-        PendingMessageAction.REGENERATE -> "重新生成"
-        PendingMessageAction.DELETE -> "删除"
-    }
-    val message = when (action) {
-        PendingMessageAction.REGENERATE -> "确定要重新生成此消息吗？"
-        PendingMessageAction.DELETE -> "确定要删除这条消息吗？"
-    }
-    if (NgTheme.snapshot.isEInk) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(title) },
-            text = { Text(message) },
-            dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text("取消")
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = onConfirm) {
-                    Text("确认")
-                }
-            },
+    if (action == PendingMessageAction.DELETE) {
+        NgConfirmationDialog(
+            title = stringResource(R.string.ng_delete_chat_message),
+            message = stringResource(R.string.ng_delete_this_message),
+            confirmText = stringResource(R.string.delete),
+            onDismiss = onDismiss,
+            onConfirm = onConfirm,
         )
         return
     }
-
-    NgPaneDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        NgDialog(
+    val title = "重新生成"
+    val message = "确定要重新生成此消息吗？"
+    NgActionDialogWindow(onDismiss = onDismiss) {
+        NgMessageContent(
             title = title,
-            modifier = Modifier
-                .padding(horizontal = 10.dp)
-                .widthIn(max = 520.dp),
-            variant = NgDialogVariant.CLASSIC_CONFIRMATION,
-            titleFontWeight = FontWeight.Normal,
-            actions = {
-                NgDialogTextActionButton(text = "取消", onClick = onDismiss)
-                NgDialogTextActionButton(text = "确认", onClick = onConfirm)
-            },
-        ) {
-            Text(
-                text = message,
-                modifier = Modifier.padding(bottom = 20.dp),
-                color = Color(NgTheme.colors.onSurface),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+            message = message,
+            confirmText = "确认",
+            onConfirm = onConfirm,
+            cancelText = "取消",
+            onCancel = onDismiss,
+        )
     }
 }
 
@@ -7534,68 +7475,29 @@ private fun ChatExportFormatDialog(
     onDismiss: () -> Unit,
     onExport: (ChatExportFormat) -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("导出格式") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ExportFormatOption(
-                    icon = Icons.Rounded.Description,
-                    title = "Markdown",
-                    description = "将选中消息导出为 Markdown 文件",
-                    onClick = {
-                        onDismiss()
-                        onExport(ChatExportFormat.MARKDOWN)
-                    }
-                )
-                ExportFormatOption(
-                    icon = Icons.Rounded.ImageIcon,
-                    title = "导出为图片",
-                    description = "将选中消息导出为 PNG 图片",
-                    onClick = {
-                        onDismiss()
-                        onExport(ChatExportFormat.IMAGE)
-                    }
-                )
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("取消")
+    NgActionListDialog(
+        title = "导出格式",
+        onDismiss = onDismiss,
+        showCancel = true,
+    ) {
+        item(key = ChatExportFormat.MARKDOWN) {
+            NgActionListRow(
+                icon = Icons.Rounded.Description,
+                label = "Markdown",
+                summary = "将选中消息导出为 Markdown 文件",
+            ) {
+                onDismiss()
+                onExport(ChatExportFormat.MARKDOWN)
             }
         }
-    )
-}
-
-@Composable
-private fun ExportFormatOption(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        color = Color.Transparent
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
-            Column {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        item(key = ChatExportFormat.IMAGE) {
+            NgActionListRow(
+                icon = Icons.Rounded.ImageIcon,
+                label = "导出为图片",
+                summary = "将选中消息导出为 PNG 图片",
+            ) {
+                onDismiss()
+                onExport(ChatExportFormat.IMAGE)
             }
         }
     }
@@ -7604,14 +7506,16 @@ private fun ExportFormatOption(
 @Composable
 private fun MessageActionButton(
     onClick: () -> Unit,
+    iconSize: Dp = 16.dp,
     content: @Composable () -> Unit
 ) {
+    val buttonSize = 32.dp
     Box(
         modifier = Modifier
+            .size(buttonSize)
             .clip(CircleShape)
             .clickable(onClick = onClick)
-            .padding(8.dp)
-            .size(16.dp),
+            .padding((buttonSize - iconSize) / 2),
         contentAlignment = Alignment.Center
     ) {
         content()
@@ -7706,172 +7610,153 @@ private fun ContextUsageDialog(
     }
     val dominantTokens = categories.maxOfOrNull { it.tokens } ?: 0
     NgDrawerGlassAlertDialog(
-        modifier = Modifier
-            .fillMaxWidth(0.92f)
-            .widthIn(max = 360.dp),
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = {
+        title = "上下文用量",
+        actions = listOf(
+            NgPanelAction(
+                if (manualCompacting) "正在压缩" else "手动压缩",
+                onManualCompress,
+                enabled = manualCompressionAvailable && !manualCompacting,
+            ),
+            NgPanelAction("确定", onDismiss, variant = NgButtonVariant.PRIMARY),
+        ),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("实时用量", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Normal)
+                Text(
+                    text = "已压缩 $compactionCount 次",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Normal,
+                )
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = formatContextTokenValue(actualTokens),
+                    color = overallColor,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Normal
+                )
+                Text(
+                    text = " / ${formatContextTokenValue(usage.contextWindowTokens)} tokens",
+                    modifier = Modifier.padding(bottom = 3.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            LinearProgressIndicator(
+                progress = { actualPercent.coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp),
+                color = overallColor,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {}
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "已用 $actualPercentValue%",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    text = if (usage.compactionThresholdPercent == 0) {
+                        "距窗口 ${formatContextTokenValue(remainingTokens)}"
+                    } else {
+                        "距自动压缩 ${formatContextTokenValue(remainingTokens)}"
+                    },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Normal
+                )
+            }
+            if (hasMeasuredUsage) {
+                Text(
+                    text = "基于最近一次接口 usage 校准；会话累计见下方。",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Normal
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "上下文用量",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
+                    text = "本地估算",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Normal
                 )
                 Text(
-                    text = "已压缩 $compactionCount 次",
+                    text = formatContextTokenValue(usage.localEstimatedTokens),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "实时用量",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+            LinearProgressIndicator(
+                progress = { localPercent.coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp),
+                color = MaterialTheme.colorScheme.secondary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {}
+            )
+            Text(
+                text = "占窗口 $localPercentValue%",
+                modifier = Modifier.align(Alignment.End),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Normal
+            )
+            categories.forEach { category ->
+                ContextBreakdownRow(
+                    label = category.label,
+                    tokens = category.tokens,
+                    totalTokens = categoryTotal,
+                    highlight = category.tokens == dominantTokens && category.tokens > 0
                 )
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = formatContextTokenValue(actualTokens),
-                        color = overallColor,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = " / ${formatContextTokenValue(usage.contextWindowTokens)} tokens",
-                        modifier = Modifier.padding(bottom = 3.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { actualPercent.coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp),
-                    color = overallColor,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    drawStopIndicator = {}
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "已用 $actualPercentValue%",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Text(
-                        text = if (usage.compactionThresholdPercent == 0) {
-                            "距窗口 ${formatContextTokenValue(remainingTokens)}"
-                        } else {
-                            "距自动压缩 ${formatContextTokenValue(remainingTokens)}"
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-                if (hasMeasuredUsage) {
-                    Text(
-                        text = "基于最近一次接口 usage 校准；会话累计见下方。",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-
+            }
+            if (sessionUsage.hasData) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "本地估算",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        text = "会话累计",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Normal
                     )
                     Text(
-                        text = formatContextTokenValue(usage.localEstimatedTokens),
+                        text = "↑${formatContextTokenValue(sessionUsage.promptTokens)}  " +
+                            "↓${formatContextTokenValue(sessionUsage.completionTokens)}",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelMedium
                     )
                 }
-                LinearProgressIndicator(
-                    progress = { localPercent.coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp),
-                    color = MaterialTheme.colorScheme.secondary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    drawStopIndicator = {}
-                )
-                Text(
-                    text = "占窗口 $localPercentValue%",
-                    modifier = Modifier.align(Alignment.End),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall
-                )
-                categories.forEach { category ->
-                    ContextBreakdownRow(
-                        label = category.label,
-                        tokens = category.tokens,
-                        totalTokens = categoryTotal,
-                        highlight = category.tokens == dominantTokens && category.tokens > 0
+                sessionUsage.latestCompaction?.let { record ->
+                    Text(
+                        text = "最近压缩 ${formatContextTokenValue(record.beforeTokens)} → " +
+                            formatContextTokenValue(record.afterTokens),
+                        modifier = Modifier.align(Alignment.End),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Normal
                     )
                 }
-                if (sessionUsage.hasData) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "会话累计",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "↑${formatContextTokenValue(sessionUsage.promptTokens)}  " +
-                                "↓${formatContextTokenValue(sessionUsage.completionTokens)}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                    sessionUsage.latestCompaction?.let { record ->
-                        Text(
-                            text = "最近压缩 ${formatContextTokenValue(record.beforeTokens)} → " +
-                                formatContextTokenValue(record.afterTokens),
-                            modifier = Modifier.align(Alignment.End),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("确定")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onManualCompress,
-                enabled = manualCompressionAvailable && !manualCompacting
-            ) {
-                Text(if (manualCompacting) "正在压缩" else "手动压缩")
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -8053,7 +7938,8 @@ private fun RikkaChatInput(
                         }
                     }
                     if (imageImporting) Text(stringResource(R.string.ai_image_importing),
-                        style = MaterialTheme.typography.labelMedium)
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Normal)
                     if (inputNotice != null) {
                         inputNotice()
                     } else {
@@ -8476,7 +8362,7 @@ private fun AiChatContextPreviewSheet(
                 Text(
                     text = "上下文内容",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = "这些内容会随下一条消息一次性发送给 AI，可在输入框中移除。",
@@ -8503,7 +8389,7 @@ private fun AiChatContextPreviewSheet(
                                 Text(
                                     text = attachment.title,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = NgContentTypography.nameWeight
                                 )
                                 Text(
                                     text = attachment.subtitle,
@@ -8593,7 +8479,11 @@ private fun AiChatInternalMcpSheet(
                     if (!selectionEnabled) {
                         modules.flatMap { it.capabilities }.forEach { capability ->
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                Text(capability.title, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    capability.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = NgContentTypography.nameWeight,
+                                )
                                 Text(capability.description, style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -8771,7 +8661,7 @@ private fun AiChatInputAttachmentSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
                 if (description != null) {
@@ -8845,7 +8735,7 @@ private fun AiChatAttachmentSheetSection(
                             Text(
                                 text = attachment.title,
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = NgContentTypography.nameWeight,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

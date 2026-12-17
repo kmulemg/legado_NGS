@@ -112,14 +112,17 @@ import io.legado.app.data.entities.CatalogOutlineEntry
 import io.legado.app.data.entities.Bookmark
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.ContentProcessor
+import io.legado.app.help.book.isLocalTxt
 import io.legado.app.help.config.AppConfig
 import io.legado.app.model.ReadBook
 import io.legado.app.ui.book.bookmark.AllBookmarkFilter
 import io.legado.app.ui.book.bookmark.BookmarkNoteFilter
 import io.legado.app.ui.book.bookmark.buildAllBookmarkCollection
 import io.legado.app.ui.book.toc.TocViewModel
+import io.legado.app.ui.book.toc.rule.TxtTocRuleResult
 import io.legado.app.ui.design.components.compose.LocalNgPaneBounds
 import io.legado.app.ui.design.components.compose.NgBottomDrawerSurface
+import io.legado.app.ui.design.components.compose.NgContentTypography
 import io.legado.app.ui.design.components.compose.NgDrawerContentCardStyle
 import io.legado.app.ui.design.components.compose.NgDrawerThemeProvider
 import io.legado.app.ui.design.components.compose.NgBookCover
@@ -171,6 +174,8 @@ internal abstract class CatalogDrawerDialog : BottomSheetDialogFragment() {
     protected open fun useDirectChapterControls(): Boolean = false
 
     protected open fun showReadingChapterActions(): Boolean = false
+
+    protected open fun bookTocRuleAction(book: Book): (() -> Unit)? = null
 
     protected open fun showCacheState(): Boolean = false
 
@@ -280,6 +285,7 @@ internal abstract class CatalogDrawerDialog : BottomSheetDialogFragment() {
                     refreshing = refreshing,
                     reversed = reversed,
                     reversing = tocViewModel?.isReversing == true,
+                    onChooseTocRule = bookTocRuleAction(book),
                     onReverseToc = tocViewModel?.let { model ->
                         { if (!loading && !refreshing) model.reverseToc(catalogBook()) }
                     },
@@ -565,6 +571,20 @@ internal open class ReadCatalogDialog : CatalogDrawerDialog() {
     }
 
     private var bottomDialogRegistered = false
+    private val tocRuleActivity = registerForActivityResult(TxtTocRuleResult()) { selection ->
+        val book = catalogBook() ?: return@registerForActivityResult
+        val reader = activity as? ReadBookActivity ?: return@registerForActivityResult
+        if (selection != null && selection.matches(book)) {
+            book.tocUrl = selection.regex
+            reader.loadChapterList(book)
+            dismissAfterNavigation()
+        }
+    }
+
+    override fun bookTocRuleAction(book: Book): (() -> Unit)? {
+        if (!book.isLocalTxt) return null
+        return { tocRuleActivity.launch(book) }
+    }
 
     override fun refreshCatalog(book: Book, complete: (Boolean) -> Unit) {
         ViewModelProvider(requireActivity())[ReadBookViewModel::class.java]
@@ -690,6 +710,7 @@ private fun ReadCatalogPanel(
     reversed: Boolean,
     reversing: Boolean,
     onReverseToc: (() -> Unit)?,
+    onChooseTocRule: (() -> Unit)?,
     dataVersion: Int,
     isCatalogDataCurrent: (String, Int) -> Boolean,
     outline: List<CatalogOutlineEntry>?,
@@ -1010,6 +1031,15 @@ private fun ReadCatalogPanel(
                             if (allVolumesCollapsed) R.drawable.ic_expand_more else R.drawable.ic_expand_less,
                             modifier = Modifier.weight(1f),
                             onClick = toggleAllVolumes)
+                    }
+                    if (onChooseTocRule != null) {
+                        CatalogToolAction(
+                            label = stringResource(R.string.book_toc_rule),
+                            icon = R.drawable.ic_code,
+                            busy = !chapterActionsEnabled,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onChooseTocRule,
+                        )
                     }
                 }
             }
@@ -1405,8 +1435,8 @@ private fun CompactCatalogBookHeader(book: Book, contentColor: Color, mutedColor
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(book.name, color = contentColor, fontSize = 16.sp,
-                fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(book.name, color = contentColor, style = NgContentTypography.listName,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (book.author.isNotBlank()) {
                 Spacer(Modifier.height(5.dp))
                 Text(book.author, color = mutedColor, fontSize = 12.sp,
@@ -1630,7 +1660,7 @@ private fun CatalogBookmarkSummaryRow(
         if (showAutoExpand) {
             Spacer(Modifier.width(8.dp))
             CatalogToolSwitch(stringResource(R.string.bookmark_auto_expand_notes), autoExpandNotes,
-                compact = true, indicatorShape = CircleShape, onCheckedChange = onAutoExpandNotesChanged)
+                compact = true, onCheckedChange = onAutoExpandNotesChanged)
         }
     }
 }
@@ -2008,8 +2038,7 @@ internal fun NgCatalogChapterRow(
                     Text(
                         text = wordCount,
                         color = if (current) currentChapterColor else mutedColor.copy(alpha = 0.82f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
+                        style = NgContentTypography.smallSummary,
                         maxLines = 1,
                     )
                 }
@@ -2092,8 +2121,8 @@ internal fun DenseCatalogChapterRow(
                 } else {
                     if (wordCount != null) {
                         Spacer(Modifier.width(8.dp))
-                        Text(wordCount, color = mutedColor, fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium, maxLines = 1)
+                        Text(wordCount, color = mutedColor, style = NgContentTypography.smallSummary,
+                            maxLines = 1)
                     }
                     if (showCacheState && !cached && !chapter.isVolume) {
                         Spacer(Modifier.width(6.dp))
@@ -2433,8 +2462,7 @@ internal fun NgCatalogBookmarkCard(
             text = bookmark.chapterName,
             modifier = Modifier.fillMaxWidth(),
             color = contentColor,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
+            style = NgContentTypography.compactCardName,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -2498,7 +2526,7 @@ internal fun NgCatalogBookmarkCard(
                         text = stringResource(R.string.bookmark_note),
                         color = Color(NgTheme.colors.secondary),
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                     )
                     Spacer(Modifier.weight(1f))
                     Icon(
